@@ -1,4 +1,10 @@
 def create_task(title, priority):
+    if not title.strip():
+        raise ValueError("Task title cannot be empty")
+
+    if priority not in ["Low", "Medium", "High", "Critical"]:
+        raise ValueError("Invalid task priority")
+
     return {
         "title": title,
         "priority": priority
