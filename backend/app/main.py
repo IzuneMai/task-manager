@@ -9,8 +9,45 @@ def create_task(title, priority):
         "title": title,
         "priority": priority
     }
+tasks = []
 
-# tasks = []
+def get_tasks():
+    return tasks
+
+def get_task_index(task_index):
+    if task_index < 0 or task_index >= len(tasks):
+        raise IndexError("Task index out of range")
+    return tasks[task_index]
+
+def delete_task(task_index):
+    if task_index < 0 or task_index >= len(tasks):
+        raise IndexError("Task index out of range")
+    deleted_task = tasks.pop(task_index)
+    return deleted_task
+
+def update_task(task_index, title, priority):
+    task = get_task_index(task_index)
+    new_task = create_task(title, priority)
+
+    task["title"] = new_task["title"]
+    task["priority"] = new_task["priority"]
+
+    return task
+
+
+task1 = create_task("Fix login bug", "High")
+task2 = create_task("Update documentation", "Medium")
+task3 = create_task("Write API tests", "Critical")
+
+tasks.append(task1)
+tasks.append(task2)
+tasks.append(task3)
+
+updated = update_task(0, "Fix payment bug", "Critical")
+
+print("Updated task:", updated)
+print("All tasks:", get_tasks())
+
 
 # task1 = create_task("Fix login bug", "High")
 # task2 = create_task("Update documentation", "Medium")
@@ -40,8 +77,8 @@ def create_task(title, priority):
 # print("Total tasks: ", len(tasks))    
 
 
-try:
-    test_task = create_task(" ", "High")
-    print(test_task)
-except ValueError as error:
-    print("Error:", error)
+# try:
+#     test_task = create_task(" ", "High")
+#     print(test_task)
+# except ValueError as error:
+#     print("Error:", error)
