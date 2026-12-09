@@ -9,6 +9,7 @@ def create_task(title, priority):
         "title": title,
         "priority": priority
     }
+
 tasks = []
 
 def get_tasks():
@@ -43,23 +44,22 @@ tasks.append(task1)
 tasks.append(task2)
 tasks.append(task3)
 
-updated = update_task(0, "Fix payment bug", "Critical")
 
-print("Updated task:", updated)
-print("All tasks:", get_tasks())
+#обработка ошибок
+# try:
+#     test_task = create_task(" ", "High")
+#     print(test_task)
+# except ValueError as error:
+#     print("Error:", error)
 
+# try:
+#     updated = update_task(10, "New task", "High")
+#     print("Updated:", updated)
 
-# task1 = create_task("Fix login bug", "High")
-# task2 = create_task("Update documentation", "Medium")
-# task3 = create_task("Write API tests", "Critical")
+# except IndexError as error:
+#     print("Error:", error)
 
-# tasks.append(task1)
-# tasks.append(task2)
-# tasks.append(task3)
-
-# print(tasks[0]["title"])
-# print(tasks[1]["priority"])
-# print(tasks[2]["title"])
+# print("Program continues")
 
 # print("All tasks:")
 # for task in tasks:
@@ -75,10 +75,3 @@ print("All tasks:", get_tasks())
 #     print(f"Task: {task['title']} \nPriority: {task['priority']}")
 #     print("--------------------")
 # print("Total tasks: ", len(tasks))    
-
-
-# try:
-#     test_task = create_task(" ", "High")
-#     print(test_task)
-# except ValueError as error:
-#     print("Error:", error)
