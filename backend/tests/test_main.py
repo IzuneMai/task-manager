@@ -63,8 +63,6 @@ def test_get_task_index_invalid_index(clean_task):
     with pytest.raises(IndexError):
         get_task_index(10)
 
-
-#----------------------------------------
 def test_create_task():
     task = create_task("Fix login bug", "High")
 
