@@ -1,5 +1,6 @@
 # uvicorn app.main:app --reload - запуск сервера
 # python backend/app/main.py - запуск терминал
+# brew services start postgresql@15 - запуск сервера постгрес
 
 from fastapi import FastAPI, HTTPException
 from app.services.task_service import (
@@ -7,11 +8,13 @@ from app.services.task_service import (
     add_task,
     tasks,
     get_tasks, 
-    get_task_index, 
-    delete_task, 
-    update_task
+    get_task_by_id, 
+    delete_task_by_id, 
+    update_task_by_id
 )
 from app.views.task import TaskCreate
+from app.models.task import Task
+from app.models.member import Member
 
 app = FastAPI()
 
@@ -23,10 +26,10 @@ def home():
 def read_tasks():
     return get_tasks()
 
-@app.get("/tasks/{task_index}")
-def read_task(task_index: int):
+@app.get("/tasks/{task_id}")
+def read_task(task_id: int):
     try:
-        return get_task_index(task_index)
+        return get_task_by_id(task_id)
     except IndexError as error:
         raise HTTPException(
             status_code=404,
@@ -37,11 +40,11 @@ def read_task(task_index: int):
 def create_new_task(task: TaskCreate):
     return add_task(task.title, task.priority)
 
-@app.put("/tasks/{task_index}")
-def update_existing_task(task_index: int, task: TaskCreate):
+@app.put("/tasks/{task_id}")
+def update_existing_task(task_id: int, task: TaskCreate):
     try:
-        return update_task(
-            task_index,
+        return update_task_by_id(
+            task_id,
             task.title,
             task.priority
         )
@@ -51,21 +54,12 @@ def update_existing_task(task_index: int, task: TaskCreate):
             detail=str(error)
         )
 
-@app.delete("/tasls/{task_index}")
-def delete_existing_task(task_index: int):
+@app.delete("/tasls/{task_id}")
+def delete_existing_task(task_id: int):
     try:
-        return delete_task(task_index)
+        return delete_task_by_id(task_id)
     except IndexError as error:
         raise HTTPException(
             status_code=404,
             detail=str(error)
         )
-
-
-task1 = create_task("Fix login bug", "High")
-task2 = create_task("Update documentation", "Medium")
-task3 = create_task("Write API tests", "Critical")
-
-tasks.append(task1)
-tasks.append(task2)
-tasks.append(task3)
