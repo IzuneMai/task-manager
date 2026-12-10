@@ -1,0 +1,132 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { createTask, deleteTask, getTasks, updateTask } from './services/tasks'
+import type { Task } from './types/task'
+
+const Icon = ({ name }: { name: string }) => {
+  const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
+  if (name === 'home') return <svg {...common}><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>
+  if (name === 'tasks') return <svg {...common}><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg>
+  if (name === 'members') return <svg {...common}><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.2a3 3 0 0 1 0 5.6M18 14a5 5 0 0 1 3 5v1"/></svg>
+  return <svg {...common}><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+}
+
+function App() {
+  const [tasks, setTasks] = useState<Task[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [page, setPage] = useState(1)
+  const [isCreateOpen, setIsCreateOpen] = useState(false)
+  const [editingTask, setEditingTask] = useState<Task | null>(null)
+  const [deletingTask, setDeletingTask] = useState<Task | null>(null)
+  const [deleteError, setDeleteError] = useState('')
+  const [isDeleting, setIsDeleting] = useState(false)
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null)
+  const [taskTitle, setTaskTitle] = useState('')
+  const [priority, setPriority] = useState<Task['priority']>('Medium')
+  const [createError, setCreateError] = useState('')
+  const [isCreating, setIsCreating] = useState(false)
+  const pageSize = 8
+
+  useEffect(() => {
+    getTasks().then(setTasks).catch((err: unknown) => setError(err instanceof Error ? err.message : 'Something went wrong')).finally(() => setLoading(false))
+  }, [])
+
+  async function handleCreateTask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setCreateError('')
+    setIsCreating(true)
+    try {
+      if (editingTask) await updateTask(editingTask.id, taskTitle.trim(), priority)
+      else await createTask(taskTitle.trim(), priority)
+      setIsCreateOpen(false)
+      setEditingTask(null)
+      setTaskTitle('')
+      setPriority('Medium')
+      setLoading(true)
+      setError('')
+      const refreshedTasks = await getTasks()
+      setTasks(refreshedTasks)
+      setPage(Math.max(1, Math.ceil(refreshedTasks.length / pageSize)))
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Something went wrong. Please try again.'
+      if (isCreateOpen) setCreateError(message)
+      else setError(message)
+    } finally {
+      setIsCreating(false)
+      setLoading(false)
+    }
+  }
+
+  async function handleDeleteTask() {
+    if (!deletingTask) return
+    setDeleteError('')
+    setIsDeleting(true)
+    try {
+      await deleteTask(deletingTask.id)
+      setDeletingTask(null)
+      setLoading(true)
+      setError('')
+      const refreshedTasks = await getTasks()
+      setTasks(refreshedTasks)
+      setPage(Math.min(page, Math.max(1, Math.ceil(refreshedTasks.length / pageSize))))
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Something went wrong. Please try again.'
+      if (deletingTask) setDeleteError(message)
+      else setError(message)
+    } finally {
+      setIsDeleting(false)
+      setLoading(false)
+    }
+  }
+
+  const totalPages = Math.max(1, Math.ceil(tasks.length / pageSize))
+  const visible = tasks.slice((page - 1) * pageSize, page * pageSize)
+
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <a className="brand" href="#home" aria-label="Pebble home"><span className="brand-mark">p</span><span>Pebble</span></a>
+      <div className="nav-label">WORKSPACE</div>
+      <nav className="nav-list" aria-label="Main navigation">
+        <a href="#home" className="nav-item"><Icon name="home"/>Home</a>
+        <a href="#tasks" className="nav-item active"><Icon name="tasks"/>Tasks<span className="nav-count">{tasks.length}</span></a>
+        <a href="#members" className="nav-item"><Icon name="members"/>Members</a>
+      </nav>
+      <div className="sidebar-bottom"><div className="avatar">JD</div><div className="profile"><strong>Jamie Davis</strong><span>Workspace admin</span></div><button className="more" aria-label="Account options">···</button></div>
+    </aside>
+    <main className="main-content">
+      <header className="topbar"><div className="breadcrumbs">Workspace <span>/</span> <b>Tasks</b></div><div className="top-actions"><button className="icon-button" aria-label="Notifications"><span className="bell">♧</span><i/></button><div className="top-avatar">JD</div></div></header>
+      <section className="page-content">
+        <div className="heading-row"><div><div className="eyebrow">YOUR WORKSPACE</div><h1>Tasks <span className="title-count">{tasks.length}</span></h1><p className="subtitle">Manage and track your team's work in one place.</p></div><button className="create-button" onClick={() => { setEditingTask(null); setTaskTitle(''); setPriority('Medium'); setCreateError(''); setIsCreateOpen(true) }}><span>＋</span> Create task</button></div>
+        <div className="toolbar"><div className="search-box"><Icon name="search"/><input aria-label="Search tasks" placeholder="Search tasks" disabled/><kbd>⌘ K</kbd></div><div className="toolbar-right"><span className="updated"><span className="live-dot"/> All tasks</span><button className="filter-button" disabled><span>☷</span> Filter</button><button className="view-button" aria-label="List view">☰</button></div></div>
+        <div className="table-wrap"><table><thead><tr><th className="check-col"><input type="checkbox" aria-label="Select all tasks"/></th><th>TASK NAME</th><th>ASSIGNEE</th><th>PRIORITY</th><th>DUE DATE</th><th>STATUS</th><th></th></tr></thead><tbody>
+          {loading && <tr><td colSpan={7}><div className="state"><span className="spinner"/>Loading your tasks…</div></td></tr>}
+          {!loading && error && <tr><td colSpan={7}><div className="state error-state"><span className="state-icon">!</span><div><strong>Couldn't load tasks</strong><span>{error}. Check that the backend is running at 127.0.0.1:8000.</span></div><button onClick={() => {setLoading(true); setError(''); getTasks().then(setTasks).catch((err: unknown) => setError(err instanceof Error ? err.message : 'Something went wrong')).finally(() => setLoading(false))}}>Try again</button></div></td></tr>}
+          {!loading && !error && visible.map((task, index) => <tr key={task.id}><td className="check-col"><input type="checkbox" aria-label={`Select ${task.title}`}/></td><td><div className="task-name"><span className={`task-symbol symbol-${index % 4}`}>{['◈','◉','✳','⬡'][index % 4]}</span><span>{task.title}</span></div></td><td>{task.assigned_member_id ? <div className="assignee"><span className="member-avatar">{`M${task.assigned_member_id}`}</span><span>Member {task.assigned_member_id}</span></div> : <span className="unassigned"><span>＋</span> Unassigned</span>}</td><td><span className={`priority priority-${task.priority.toLowerCase()}`}><i/>{task.priority}</span></td><td><span className="no-date">—</span></td><td><span className={`status status-${task.status.toLowerCase().replace(/\s+/g,'-')}`}><i/>{task.status}</span></td><td><div className="row-actions"><button className="row-more" aria-label={`Options for ${task.title}`} aria-expanded={openMenuId === task.id} onClick={() => setOpenMenuId(openMenuId === task.id ? null : task.id)}>···</button>{openMenuId === task.id && <div className="task-menu"><button onClick={() => { setEditingTask(task); setTaskTitle(task.title); setPriority(task.priority); setCreateError(''); setIsCreateOpen(true); setOpenMenuId(null) }}>Edit</button><button className="delete-menu-item" onClick={() => { setDeletingTask(task); setDeleteError(''); setOpenMenuId(null) }}>Delete</button></div>}</div></td></tr>)}
+          {!loading && !error && tasks.length === 0 && <tr><td colSpan={7}><div className="empty-state"><div className="empty-icon">✓</div><strong>You're all caught up</strong><span>Tasks from your workspace will show up here.</span></div></td></tr>}
+        </tbody></table></div>
+        <footer className="table-footer"><span>Showing <strong>{tasks.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, tasks.length)}</strong> of <strong>{tasks.length}</strong> tasks</span><div className="pagination"><button disabled={page <= 1} onClick={() => setPage(page - 1)}>← <span>Previous</span></button><span className="page-number">{page}</span><span className="page-of">of {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage(page + 1)}><span>Next</span> →</button></div></footer>
+        <div className="mobile-cards">{visible.map(task => <article className="mobile-card" key={task.id}><div className="mobile-card-top"><strong>{task.title}</strong><button className="mobile-edit" onClick={() => { setEditingTask(task); setTaskTitle(task.title); setPriority(task.priority); setCreateError(''); setIsCreateOpen(true) }}>Edit</button><button className="mobile-delete" onClick={() => { setDeletingTask(task); setDeleteError('') }}>Delete</button><span className={`status status-${task.status.toLowerCase().replace(/\s+/g,'-')}`}><i/>{task.status}</span></div><div className="mobile-card-meta"><span className={`priority priority-${task.priority.toLowerCase()}`}><i/>{task.priority}</span><span>{task.assigned_member_id ? `Member ${task.assigned_member_id}` : 'Unassigned'}</span><span>—</span></div></article>)}</div>
+      </section>
+    </main>
+    {isCreateOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !isCreating) setIsCreateOpen(false) }}>
+      <section className="task-modal" role="dialog" aria-modal="true" aria-labelledby="create-task-title">
+        <div className="modal-heading"><div><div className="eyebrow">{editingTask ? `TASK #${editingTask.id}` : 'NEW TASK'}</div><h2 id="create-task-title">{editingTask ? 'Edit task' : 'Create task'}</h2></div><button className="modal-close" type="button" aria-label="Close" disabled={isCreating} onClick={() => { setIsCreateOpen(false); setEditingTask(null) }}>×</button></div>
+        <form onSubmit={handleCreateTask}>
+          <label className="form-field"><span>Task title</span><input autoFocus required maxLength={100} value={taskTitle} onChange={(event) => setTaskTitle(event.target.value)} placeholder="What needs to be done?" /></label>
+          <label className="form-field"><span>Priority</span><select value={priority} onChange={(event) => setPriority(event.target.value as Task['priority'])}><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></label>
+          {createError && <div className="form-error" role="alert">{createError}</div>}
+          <div className="modal-actions"><button className="cancel-button" type="button" disabled={isCreating} onClick={() => { setIsCreateOpen(false); setEditingTask(null) }}>Cancel</button><button className="create-button" type="submit" disabled={isCreating || !taskTitle.trim()}>{isCreating ? (editingTask ? 'Saving…' : 'Creating…') : (editingTask ? 'Save' : 'Create')}</button></div>
+        </form>
+      </section>
+    </div>}
+    {deletingTask && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !isDeleting) setDeletingTask(null) }}>
+      <section className="task-modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-task-title" aria-describedby="delete-task-description">
+        <div className="modal-heading"><div><div className="eyebrow">DELETE TASK</div><h2 id="delete-task-title">Delete this task?</h2></div><button className="modal-close" type="button" aria-label="Close" disabled={isDeleting} onClick={() => setDeletingTask(null)}>×</button></div>
+        <p id="delete-task-description" className="confirm-copy">Are you sure you want to delete <strong>“{deletingTask.title}”</strong>? This action cannot be undone.</p>
+        {deleteError && <div className="form-error" role="alert">{deleteError}</div>}
+        <div className="modal-actions"><button className="cancel-button" type="button" disabled={isDeleting} onClick={() => setDeletingTask(null)}>Cancel</button><button className="delete-confirm-button" type="button" disabled={isDeleting} onClick={handleDeleteTask}>{isDeleting ? 'Deleting…' : 'Delete task'}</button></div>
+      </section>
+    </div>}
+  </div>
+}
+export default App

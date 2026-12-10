@@ -1,8 +1,9 @@
 # uvicorn app.main:app --reload - запуск сервера
 # python backend/app/main.py - запуск терминал
-# brew services start postgresql@15 - запуск сервера постгрес
+# brew services start postgresql@15 - запуск сервера постгре
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from app.services.task_service import (
     create_task,
     add_task,
@@ -16,6 +17,14 @@ from app.models.task import Task
 from app.models.member import Member
 
 app = FastAPI()
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 @app.get("/")
 def home():
@@ -53,7 +62,7 @@ def update_existing_task(task_id: int, task: TaskCreate):
             detail=str(error)
         )
 
-@app.delete("/tasls/{task_id}", response_model=TaskResponce)
+@app.delete("/tasks/{task_id}", response_model=TaskResponce)
 def delete_existing_task(task_id: int):
     try:
         return delete_task_by_id(task_id)
