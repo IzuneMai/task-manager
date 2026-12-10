@@ -1,7 +1,34 @@
 import pytest
-from app.main import create_task, update_task, delete_task, get_tasks, get_task_index, tasks
+from app.services.task_service import (
+    create_task,
+    add_task,
+    update_task_by_id,
+    delete_task_by_id,
+    get_tasks,
+    get_task_by_id
+)
+from app.database.connection import Base, test_engine
+from app.models.task import Task
+from app.models.member import Member
+import app.services.task_service as task_service
+from app.database.connection import TestSessionLocal
 
 
+@pytest.fixture(autouse=True)
+def use_test_database(monkeypatch):
+    monkeypatch.setattr(
+        task_service,
+        "SessionLocal",
+        TestSessionLocal
+    )
+
+    Base.metadata.drop_all(bind=test_engine)
+    Base.metadata.create_all(bind=test_engine)
+
+    yield
+
+    Base.metadata.drop_all(bind=test_engine)
+    
 @pytest.fixture
 def sample_tasks():
     return [
@@ -17,51 +44,51 @@ def sample_tasks():
 
 @pytest.fixture
 def clean_task():
-    tasks.clear()
-
-    tasks.extend([
-        create_task("Fix login bug","High"),
-        create_task("Update profile","Medium")
-    ])
-
-    return tasks
+    return [
+        add_task("Fix login bug", "High"),
+        add_task("Update profile", "Medium")
+    ]
 
 def test_sample_tasks(sample_tasks):
     assert len(sample_tasks) == 2
     assert sample_tasks[0]["title"] == "Fix login bug"
 
 def test_update_task(clean_task):
-    updated = update_task(0, "Fix payment bug", "Critical")
+    updated = update_task_by_id(
+        clean_task[0].id,
+        "Fix payment bug",
+        "Critical"
+    )
 
-    assert updated["title"] == "Fix payment bug"
-    assert updated["priority"] == "Critical"
+    assert updated.title == "Fix payment bug"
+    assert updated.priority == "Critical"
 
 def test_delete_task(clean_task):
-    deleted = delete_task(0)
-    assert deleted["title"] == "Fix login bug"
-    assert len(clean_task) == 1
+    deleted = delete_task_by_id(clean_task[0].id)
+    assert deleted.title == "Fix login bug"
+    assert len(get_tasks()) == 1
 
 def test_update_task_inavalid_index(clean_task):
     with pytest.raises(IndexError):
-        update_task(10, "Fix password bug", "High")
+        update_task_by_id(10, "Fix password bug", "High")
 
 def test_delete_task_invalid_index(clean_task):
     with pytest.raises(IndexError):
-        delete_task(10)
+        delete_task_by_id(10)
 
 def test_get_tasks(clean_task):
     get_task = get_tasks()
     assert len(get_task) == 2
-    assert get_task[0]["title"] == "Fix login bug"
+    assert get_task[0].title == "Fix login bug"
 
 def test_get_task_index(clean_task):
-    task = get_task_index(1)
-    assert task["title"] == "Update profile"
-    assert task["priority"] == "Medium"
+    task = get_task_by_id(clean_task[1].id)
+    assert task.title == "Update profile"
+    assert task.priority == "Medium"
 
-def test_get_task_index_invalid_index(clean_task):
+def test_get_task_index_invalid_index():
     with pytest.raises(IndexError):
-        get_task_index(10)
+        get_task_by_id(9999)
 
 def test_create_task():
     task = create_task("Fix login bug", "High")

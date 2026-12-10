@@ -30,8 +30,6 @@ def add_task(title, priority):
 
     return task
 
-tasks = []
-
 def get_tasks():
     db = SessionLocal()
     result = db.scalars(select(Task)).all()
