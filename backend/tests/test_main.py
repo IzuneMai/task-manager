@@ -12,6 +12,7 @@ from app.models.task import Task
 from app.models.member import Member
 import app.services.task_service as task_service
 from app.database.connection import TestSessionLocal
+from app.views.task import TaskCreate
 
 
 @pytest.fixture(autouse=True)
@@ -98,8 +99,21 @@ def test_create_task():
 
 def test_create_task_with_empty_title():
     with pytest.raises(ValueError):
-        create_task("", "High")    
+        TaskCreate(title="", priority="High")    
+
+def test_create_task_with_only_spaces():
+    with pytest.raises(ValueError):
+         TaskCreate(title="    ", priority="High")  
 
 def test_create_task_with_invalid_priority():
     with pytest.raises(ValueError):
         create_task("Fix login bug", "Urgent")    
+
+def test_add_task():
+    task = add_task("Learn SQLAlchemy", "High")
+
+    assert task.id is not None
+    assert task.title == "Learn SQLAlchemy"
+    assert task.priority == "High"
+
+    
