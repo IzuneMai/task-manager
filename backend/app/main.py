@@ -37,6 +37,30 @@ def read_task(task_index: int):
 def create_new_task(task: TaskCreate):
     return add_task(task.title, task.priority)
 
+@app.put("/tasks/{task_index}")
+def update_existing_task(task_index: int, task: TaskCreate):
+    try:
+        return update_task(
+            task_index,
+            task.title,
+            task.priority
+        )
+    except IndexError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        )
+
+@app.delete("/tasls/{task_index}")
+def delete_existing_task(task_index: int):
+    try:
+        return delete_task(task_index)
+    except IndexError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        )
+
 
 task1 = create_task("Fix login bug", "High")
 task2 = create_task("Update documentation", "Medium")

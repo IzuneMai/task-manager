@@ -14,6 +14,7 @@ def add_task(title, priority):
     task = create_task(title, priority)
     tasks.append(task)
     return task
+
 tasks = []
 
 def get_tasks():
