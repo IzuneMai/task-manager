@@ -6,6 +6,7 @@ export interface TaskFilters {
   search?: string
   priority?: string
   status?: string
+  sort_order?: 'asc' | 'desc'
 }
 
 export async function getTasks(filters: TaskFilters = {}, signal?: AbortSignal): Promise<Task[]> {
@@ -13,6 +14,7 @@ export async function getTasks(filters: TaskFilters = {}, signal?: AbortSignal):
   if (filters.search?.trim()) query.set('search', filters.search.trim())
   if (filters.priority && filters.priority !== 'All') query.set('priority', filters.priority)
   if (filters.status && filters.status !== 'All') query.set('status', filters.status)
+  if (filters.sort_order) query.set('sort_order', filters.sort_order)
   const queryString = query.toString()
   const response = await fetch(`${API_URL}/tasks${queryString ? `?${queryString}` : ''}`, { signal })
   if (!response.ok) throw await getErrorMessage(response, 'Could not load tasks')

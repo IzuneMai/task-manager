@@ -30,6 +30,7 @@ function App() {
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [selectedPriority, setSelectedPriority] = useState('All')
   const [selectedStatus, setSelectedStatus] = useState('All')
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
   const pageSize = 8
 
   useEffect(() => {
@@ -42,7 +43,7 @@ function App() {
     setLoading(true)
     setError('')
     setPage(1)
-    getTasks({ search: debouncedSearch, priority: selectedPriority, status: selectedStatus }, controller.signal)
+    getTasks({ search: debouncedSearch, priority: selectedPriority, status: selectedStatus, sort_order: sortOrder }, controller.signal)
       .then(setTasks)
       .catch((err: unknown) => {
         if (err instanceof DOMException && err.name === 'AbortError') return
@@ -52,7 +53,7 @@ function App() {
         if (!controller.signal.aborted) setLoading(false)
       })
     return () => controller.abort()
-  }, [debouncedSearch, selectedPriority, selectedStatus])
+  }, [debouncedSearch, selectedPriority, selectedStatus, sortOrder])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -60,7 +61,7 @@ function App() {
   }, [theme])
 
   async function reloadTasks() {
-    const refreshedTasks = await getTasks({ search: searchValue, priority: selectedPriority, status: selectedStatus })
+    const refreshedTasks = await getTasks({ search: searchValue, priority: selectedPriority, status: selectedStatus, sort_order: sortOrder })
     setTasks(refreshedTasks)
     return refreshedTasks
   }
@@ -130,9 +131,9 @@ function App() {
       <section className="page-content">
         <div className="heading-row"><div><div className="eyebrow">YOUR WORKSPACE</div><h1>Tasks <span className="title-count">{tasks.length}</span></h1><p className="subtitle">Manage and track your team's work in one place.</p></div><button className="create-button" onClick={() => { setEditingTask(null); setTaskTitle(''); setPriority('Medium'); setCreateError(''); setIsCreateOpen(true) }}><span>＋</span> Create task</button></div>
         <div className="toolbar"><div className="search-box"><Icon name="search"/><input aria-label="Search tasks by title" placeholder="Search tasks" value={searchValue} onChange={(event) => setSearchValue(event.target.value)}/><kbd>⌘ K</kbd></div><div className="toolbar-right"><span className="updated"><span className="live-dot"/> {loading ? 'Updating…' : `${tasks.length} results`}</span><label className="filter-control"><span>Priority</span><select aria-label="Filter by priority" value={selectedPriority} onChange={(event) => setSelectedPriority(event.target.value)}><option>All</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></label><label className="filter-control"><span>Status</span><select aria-label="Filter by status" value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value)}><option>All</option><option>To Do</option><option>In Progress</option><option>Completed</option></select></label><button className="view-button" aria-label="List view">☰</button></div></div>
-        <div className="table-wrap"><table><thead><tr><th className="check-col"><input type="checkbox" aria-label="Select all tasks"/></th><th>TASK NAME</th><th>ASSIGNEE</th><th>PRIORITY</th><th>DUE DATE</th><th>STATUS</th><th></th></tr></thead><tbody>
+        <div className="table-wrap"><table><thead><tr><th className="check-col"><input type="checkbox" aria-label="Select all tasks"/></th><th><button className="sort-header" type="button" aria-label={`Sort by task name ${sortOrder === 'asc' ? 'descending' : 'ascending'}`} aria-sort={sortOrder === 'asc' ? 'ascending' : 'descending'} onClick={() => setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc')}>TASK NAME <span aria-hidden="true">{sortOrder === 'asc' ? '↑' : '↓'}</span></button></th><th>ASSIGNEE</th><th>PRIORITY</th><th>DUE DATE</th><th>STATUS</th><th></th></tr></thead><tbody>
           {loading && <tr><td colSpan={7}><div className="state"><span className="spinner"/>Loading your tasks…</div></td></tr>}
-          {!loading && error && <tr><td colSpan={7}><div className="state error-state"><span className="state-icon">!</span><div><strong>Couldn't load tasks</strong><span>{error}. Check that the backend is running at 127.0.0.1:8000.</span></div><button onClick={() => {setLoading(true); setError(''); getTasks().then(setTasks).catch((err: unknown) => setError(err instanceof Error ? err.message : 'Something went wrong')).finally(() => setLoading(false))}}>Try again</button></div></td></tr>}
+          {!loading && error && <tr><td colSpan={7}><div className="state error-state"><span className="state-icon">!</span><div><strong>Couldn't load tasks</strong><span>{error}. Check that the backend is running at 127.0.0.1:8000.</span></div><button onClick={() => {setLoading(true); setError(''); getTasks({ search: debouncedSearch, priority: selectedPriority, status: selectedStatus, sort_order: sortOrder }).then(setTasks).catch((err: unknown) => setError(err instanceof Error ? err.message : 'Something went wrong')).finally(() => setLoading(false))}}>Try again</button></div></td></tr>}
           {!loading && !error && visible.map((task, index) => <tr key={task.id}><td className="check-col"><input type="checkbox" aria-label={`Select ${task.title}`}/></td><td><div className="task-name"><span className={`task-symbol symbol-${index % 4}`}>{['◈','◉','✳','⬡'][index % 4]}</span><span>{task.title}</span></div></td><td>{task.assigned_member_id ? <div className="assignee"><span className="member-avatar">{`M${task.assigned_member_id}`}</span><span>Member {task.assigned_member_id}</span></div> : <span className="unassigned"><span>＋</span> Unassigned</span>}</td><td><span className={`priority priority-${task.priority.toLowerCase()}`}><i/>{task.priority}</span></td><td><span className="no-date">—</span></td><td><span className={`status status-${task.status.toLowerCase().replace(/\s+/g,'-')}`}><i/>{task.status}</span></td><td><div className="row-actions"><button className="row-more" aria-label={`Options for ${task.title}`} aria-expanded={openMenuId === task.id} onClick={() => setOpenMenuId(openMenuId === task.id ? null : task.id)}>···</button>{openMenuId === task.id && <div className="task-menu"><button onClick={() => { setEditingTask(task); setTaskTitle(task.title); setPriority(task.priority); setCreateError(''); setIsCreateOpen(true); setOpenMenuId(null) }}>Edit</button><button className="delete-menu-item" onClick={() => { setDeletingTask(task); setDeleteError(''); setOpenMenuId(null) }}>Delete</button></div>}</div></td></tr>)}
           {!loading && !error && tasks.length === 0 && <tr><td colSpan={7}><div className="empty-state"><div className="empty-icon">✓</div><strong>You're all caught up</strong><span>Tasks from your workspace will show up here.</span></div></td></tr>}
         </tbody></table></div>
