@@ -26,16 +26,44 @@ function App() {
   const [priority, setPriority] = useState<Task['priority']>('Medium')
   const [createError, setCreateError] = useState('')
   const [isCreating, setIsCreating] = useState(false)
+  const [searchValue, setSearchValue] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [selectedPriority, setSelectedPriority] = useState('All')
+  const [selectedStatus, setSelectedStatus] = useState('All')
   const pageSize = 8
 
   useEffect(() => {
-    getTasks().then(setTasks).catch((err: unknown) => setError(err instanceof Error ? err.message : 'Something went wrong')).finally(() => setLoading(false))
-  }, [])
+    const timeoutId = window.setTimeout(() => setDebouncedSearch(searchValue), 300)
+    return () => window.clearTimeout(timeoutId)
+  }, [searchValue])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    setLoading(true)
+    setError('')
+    setPage(1)
+    getTasks({ search: debouncedSearch, priority: selectedPriority, status: selectedStatus }, controller.signal)
+      .then(setTasks)
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === 'AbortError') return
+        setError(err instanceof Error ? err.message : 'Something went wrong')
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false)
+      })
+    return () => controller.abort()
+  }, [debouncedSearch, selectedPriority, selectedStatus])
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     localStorage.setItem('pebble-theme', theme)
   }, [theme])
+
+  async function reloadTasks() {
+    const refreshedTasks = await getTasks({ search: searchValue, priority: selectedPriority, status: selectedStatus })
+    setTasks(refreshedTasks)
+    return refreshedTasks
+  }
 
   async function handleCreateTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -50,8 +78,7 @@ function App() {
       setPriority('Medium')
       setLoading(true)
       setError('')
-      const refreshedTasks = await getTasks()
-      setTasks(refreshedTasks)
+      const refreshedTasks = await reloadTasks()
       setPage(Math.max(1, Math.ceil(refreshedTasks.length / pageSize)))
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong. Please try again.'
@@ -72,8 +99,7 @@ function App() {
       setDeletingTask(null)
       setLoading(true)
       setError('')
-      const refreshedTasks = await getTasks()
-      setTasks(refreshedTasks)
+      const refreshedTasks = await reloadTasks()
       setPage(Math.min(page, Math.max(1, Math.ceil(refreshedTasks.length / pageSize))))
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong. Please try again.'
@@ -100,10 +126,10 @@ function App() {
       <div className="sidebar-bottom"><div className="avatar">JD</div><div className="profile"><strong>Jamie Davis</strong><span>Workspace admin</span></div><button className="more" aria-label="Account options">···</button></div>
     </aside>
     <main className="main-content">
-      <header className="topbar"><div className="breadcrumbs">Workspace <span>/</span> <b>Tasks</b></div><div className="top-actions"><button className="theme-toggle" type="button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾' : '☀'}</button><button className="icon-button" aria-label="Notifications"><span className="bell">♧</span><i/></button><div className="top-avatar">JD</div></div></header>
+      <header className="topbar"><div className="breadcrumbs">Workspace <span>/</span> <b>Tasks</b></div><div className="top-actions"><button className="theme-toggle" type="button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾' : '☀'}</button><button className="icon-button" aria-label="Notifications"><svg className="bell" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><i/></button><div className="top-avatar">JD</div></div></header>
       <section className="page-content">
         <div className="heading-row"><div><div className="eyebrow">YOUR WORKSPACE</div><h1>Tasks <span className="title-count">{tasks.length}</span></h1><p className="subtitle">Manage and track your team's work in one place.</p></div><button className="create-button" onClick={() => { setEditingTask(null); setTaskTitle(''); setPriority('Medium'); setCreateError(''); setIsCreateOpen(true) }}><span>＋</span> Create task</button></div>
-        <div className="toolbar"><div className="search-box"><Icon name="search"/><input aria-label="Search tasks" placeholder="Search tasks" disabled/><kbd>⌘ K</kbd></div><div className="toolbar-right"><span className="updated"><span className="live-dot"/> All tasks</span><button className="filter-button" disabled><span>☷</span> Filter</button><button className="view-button" aria-label="List view">☰</button></div></div>
+        <div className="toolbar"><div className="search-box"><Icon name="search"/><input aria-label="Search tasks by title" placeholder="Search tasks" value={searchValue} onChange={(event) => setSearchValue(event.target.value)}/><kbd>⌘ K</kbd></div><div className="toolbar-right"><span className="updated"><span className="live-dot"/> {loading ? 'Updating…' : `${tasks.length} results`}</span><label className="filter-control"><span>Priority</span><select aria-label="Filter by priority" value={selectedPriority} onChange={(event) => setSelectedPriority(event.target.value)}><option>All</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></label><label className="filter-control"><span>Status</span><select aria-label="Filter by status" value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value)}><option>All</option><option>To Do</option><option>In Progress</option><option>Completed</option></select></label><button className="view-button" aria-label="List view">☰</button></div></div>
         <div className="table-wrap"><table><thead><tr><th className="check-col"><input type="checkbox" aria-label="Select all tasks"/></th><th>TASK NAME</th><th>ASSIGNEE</th><th>PRIORITY</th><th>DUE DATE</th><th>STATUS</th><th></th></tr></thead><tbody>
           {loading && <tr><td colSpan={7}><div className="state"><span className="spinner"/>Loading your tasks…</div></td></tr>}
           {!loading && error && <tr><td colSpan={7}><div className="state error-state"><span className="state-icon">!</span><div><strong>Couldn't load tasks</strong><span>{error}. Check that the backend is running at 127.0.0.1:8000.</span></div><button onClick={() => {setLoading(true); setError(''); getTasks().then(setTasks).catch((err: unknown) => setError(err instanceof Error ? err.message : 'Something went wrong')).finally(() => setLoading(false))}}>Try again</button></div></td></tr>}

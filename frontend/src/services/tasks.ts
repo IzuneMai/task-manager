@@ -2,8 +2,19 @@ import type { Task } from '../types/task'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
 
-export async function getTasks(): Promise<Task[]> {
-  const response = await fetch(`${API_URL}/tasks`)
+export interface TaskFilters {
+  search?: string
+  priority?: string
+  status?: string
+}
+
+export async function getTasks(filters: TaskFilters = {}, signal?: AbortSignal): Promise<Task[]> {
+  const query = new URLSearchParams()
+  if (filters.search?.trim()) query.set('search', filters.search.trim())
+  if (filters.priority && filters.priority !== 'All') query.set('priority', filters.priority)
+  if (filters.status && filters.status !== 'All') query.set('status', filters.status)
+  const queryString = query.toString()
+  const response = await fetch(`${API_URL}/tasks${queryString ? `?${queryString}` : ''}`, { signal })
   if (!response.ok) throw await getErrorMessage(response, 'Could not load tasks')
   return response.json() as Promise<Task[]>
 }
