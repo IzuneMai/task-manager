@@ -103,6 +103,24 @@ def update_task_by_id(task_id, title, priority):
 
     return task
 
+def update_task_status(task_id, status):
+    db = SessionLocal()
+    task = db.scalars(
+            select(Task).where(Task.id == task_id)
+        ).first()
+        
+    if task is None:
+        db.close()
+        raise IndexError("Task not found")
+    
+    task.status = status
+
+    db.commit()
+    db.refresh(task)
+    db.close()
+    
+    return task
+
 def search_tasks(search):
     db = SessionLocal()
     query = select(Task).where(Task.title.contains(search))

@@ -18,3 +18,6 @@ class TaskResponse(BaseModel):
     priority: str
     status: str
     assigned_member_id: int | None
+
+class TaskStatusUpdate(BaseModel):
+    status: Literal["To Do", "In Progress", "Completed"]

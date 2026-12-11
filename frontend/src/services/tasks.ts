@@ -43,6 +43,16 @@ export async function updateTask(taskId: number, title: string, priority: Task['
   return response.json() as Promise<Task>
 }
 
+export async function updateTaskStatus(taskId: number, status: 'To Do' | 'In Progress' | 'Completed'): Promise<void> {
+  const response = await fetch(`${API_URL}/tasks/${taskId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status }),
+  })
+
+  if (!response.ok) throw await getErrorMessage(response, 'Could not update task status')
+}
+
 export async function deleteTask(taskId: number): Promise<void> {
   const response = await fetch(`${API_URL}/tasks/${taskId}`, { method: 'DELETE' })
   if (!response.ok) throw await getErrorMessage(response, 'Could not delete task')

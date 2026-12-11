@@ -15,9 +15,9 @@ from app.services.task_service import (
     get_task_by_id, 
     delete_task_by_id, 
     update_task_by_id,
-    search_tasks
+    update_task_status
 )
-from app.views.task import TaskCreate, TaskResponse
+from app.views.task import TaskCreate, TaskResponse, TaskStatusUpdate
 from app.models.task import Task
 from app.models.member import Member
 
@@ -77,6 +77,19 @@ def update_existing_task(task_id: int, task: TaskCreate):
             detail=str(error)
         )
 
+@app.patch("/tasks/{task_id}", response_model=TaskResponse)
+def update_task_status_route(
+    task_id: int,
+    task: TaskStatusUpdate
+):
+    try:
+        return update_task_status(task_id, task.status)
+    except IndexError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        )
+    
 @app.delete("/tasks/{task_id}", response_model=TaskResponse)
 def delete_existing_task(task_id: int):
     try:
