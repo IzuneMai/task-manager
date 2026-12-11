@@ -21,6 +21,15 @@ from app.services.task_service import (
 from app.views.task import TaskCreate, TaskResponse, TaskStatusUpdate
 from app.models.task import Task
 from app.models.member import Member
+from app.services.member_service import (
+    create_member,
+    get_members,
+    get_member_by_id,
+    update_member_by_id,
+    delete_member_by_id
+)
+
+from app.views.member import MemberCreate, MemberResponse
 
 app = FastAPI()
 
@@ -31,6 +40,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+#Tasks
 
 @app.get("/")
 def home():
@@ -95,6 +106,46 @@ def update_task_status_route(
 def delete_existing_task(task_id: int):
     try:
         return delete_task_by_id(task_id)
+    except IndexError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        )
+
+#Members
+
+@app.get("/members", response_model=list[MemberResponse])
+def read_members():
+    return get_members()
+
+@app.post("/members", response_model=MemberResponse)
+def create_new_member(member: MemberCreate):
+    return create_member(member.name)
+
+@app.delete("/members/{member_id}", response_model=MemberResponse)
+def delete_member(member_id: int):
+    try:
+        return delete_member_by_id(member_id)
+    except IndexError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        )
+
+@app.get("/members/{member_id}", response_model=MemberResponse)
+def read_member(member_id: int):
+    try:
+        return get_member_by_id(member_id)
+    except IndexError as error:
+        raise HTTPException(
+            status_code=404,
+            detail=str(error)
+        )
+
+@app.put("/members/{member_id}", response_model=MemberResponse)
+def update_member(member_id: int, member: MemberCreate):
+    try:
+        return update_member_by_id(member_id, member.name)
     except IndexError as error:
         raise HTTPException(
             status_code=404,
