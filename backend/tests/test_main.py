@@ -3,6 +3,7 @@ from app.services.task_service import (
     create_task,
     add_task,
     update_task_by_id,
+    update_task_status,
     delete_task_by_id,
     get_tasks,
     get_task_by_id
@@ -64,14 +65,28 @@ def test_update_task(clean_task):
     assert updated.title == "Fix payment bug"
     assert updated.priority == "Critical"
 
+def test_update_task_inavalid_index(clean_task):
+    with pytest.raises(IndexError):
+        update_task_by_id(10, "Fix password bug", "High")
+
+def test_update_task_status(clean_task):
+    updated = update_task_status(
+        clean_task[0].id,
+        "Completed"
+    )
+
+    assert updated.status == "Completed"
+    assert updated.title == "Fix login bug"
+    assert updated.priority == "High"
+
+def test_update_task_status_invalid_id():
+    with pytest.raises(IndexError):
+        update_task_status(9999, "Completed")
+
 def test_delete_task(clean_task):
     deleted = delete_task_by_id(clean_task[0].id)
     assert deleted.title == "Fix login bug"
     assert len(get_tasks()) == 1
-
-def test_update_task_inavalid_index(clean_task):
-    with pytest.raises(IndexError):
-        update_task_by_id(10, "Fix password bug", "High")
 
 def test_delete_task_invalid_index(clean_task):
     with pytest.raises(IndexError):

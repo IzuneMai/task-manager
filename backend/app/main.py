@@ -1,4 +1,5 @@
 # uvicorn app.main:app --reload - запуск сервера
+# python -m pytest - запуск тестов
 # python backend/app/main.py - запуск терминал
 # brew services start postgresql@15 - запуск сервера постгре
 # cd ~/task-manager/frontend
