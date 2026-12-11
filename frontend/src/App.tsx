@@ -20,6 +20,7 @@ function App() {
   const [deletingTask, setDeletingTask] = useState<Task | null>(null)
   const [deleteError, setDeleteError] = useState('')
   const [isDeleting, setIsDeleting] = useState(false)
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => localStorage.getItem('pebble-theme') === 'dark' ? 'dark' : 'light')
   const [openMenuId, setOpenMenuId] = useState<number | null>(null)
   const [taskTitle, setTaskTitle] = useState('')
   const [priority, setPriority] = useState<Task['priority']>('Medium')
@@ -30,6 +31,11 @@ function App() {
   useEffect(() => {
     getTasks().then(setTasks).catch((err: unknown) => setError(err instanceof Error ? err.message : 'Something went wrong')).finally(() => setLoading(false))
   }, [])
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('pebble-theme', theme)
+  }, [theme])
 
   async function handleCreateTask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -94,7 +100,7 @@ function App() {
       <div className="sidebar-bottom"><div className="avatar">JD</div><div className="profile"><strong>Jamie Davis</strong><span>Workspace admin</span></div><button className="more" aria-label="Account options">···</button></div>
     </aside>
     <main className="main-content">
-      <header className="topbar"><div className="breadcrumbs">Workspace <span>/</span> <b>Tasks</b></div><div className="top-actions"><button className="icon-button" aria-label="Notifications"><span className="bell">♧</span><i/></button><div className="top-avatar">JD</div></div></header>
+      <header className="topbar"><div className="breadcrumbs">Workspace <span>/</span> <b>Tasks</b></div><div className="top-actions"><button className="theme-toggle" type="button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾' : '☀'}</button><button className="icon-button" aria-label="Notifications"><span className="bell">♧</span><i/></button><div className="top-avatar">JD</div></div></header>
       <section className="page-content">
         <div className="heading-row"><div><div className="eyebrow">YOUR WORKSPACE</div><h1>Tasks <span className="title-count">{tasks.length}</span></h1><p className="subtitle">Manage and track your team's work in one place.</p></div><button className="create-button" onClick={() => { setEditingTask(null); setTaskTitle(''); setPriority('Medium'); setCreateError(''); setIsCreateOpen(true) }}><span>＋</span> Create task</button></div>
         <div className="toolbar"><div className="search-box"><Icon name="search"/><input aria-label="Search tasks" placeholder="Search tasks" disabled/><kbd>⌘ K</kbd></div><div className="toolbar-right"><span className="updated"><span className="live-dot"/> All tasks</span><button className="filter-button" disabled><span>☷</span> Filter</button><button className="view-button" aria-label="List view">☰</button></div></div>

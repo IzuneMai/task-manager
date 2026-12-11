@@ -30,12 +30,23 @@ def add_task(title, priority):
 
     return task
 
-def get_tasks():
+def get_tasks(
+        search:str | None = None, 
+        priority: str | None = None,
+        status: str | None = None
+        ):
     db = SessionLocal()
-    result = db.scalars(select(Task)).all()
+    query = select(Task)
+    if search:
+        query = query.where(Task.title.contains(search))
+    if priority:
+        query = query.where(Task.priority == priority)
+    if status:
+        query = query.where(Task.status == status)
+
+    result = db.scalars(query).all()
 
     db.close()
-
     return result
 
 def get_task_by_id(task_id):
@@ -86,3 +97,11 @@ def update_task_by_id(task_id, title, priority):
     db.close()
 
     return task
+
+def search_tasks(search):
+    db = SessionLocal()
+    query = select(Task).where(Task.title.contains(search))
+    result = db.scalars(query).all()
+    db.close()
+
+    return result

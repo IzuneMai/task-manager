@@ -3,7 +3,7 @@ from typing import Literal
 
 class TaskCreate(BaseModel):
     title: str = Field(min_length=1, max_length=100)
-    priority: str = Literal["Low", "Medium", "High", "Critical"]
+    priority: Literal["Low", "Medium", "High", "Critical"]
 
     @field_validator("title")
     @classmethod
@@ -12,7 +12,7 @@ class TaskCreate(BaseModel):
             raise ValueError("Task title cannot be empty")
         return value
 
-class TaskResponce(BaseModel):
+class TaskResponse(BaseModel):
     id : int
     title: str
     priority: str

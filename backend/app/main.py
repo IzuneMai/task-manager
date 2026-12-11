@@ -1,6 +1,10 @@
 # uvicorn app.main:app --reload - запуск сервера
 # python backend/app/main.py - запуск терминал
 # brew services start postgresql@15 - запуск сервера постгре
+# cd ~/task-manager/frontend
+# npm run dev - запуск фронтенд
+# http://localhost:5173/ - front
+# http://127.0.0.1:8000 - back
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -10,9 +14,10 @@ from app.services.task_service import (
     get_tasks, 
     get_task_by_id, 
     delete_task_by_id, 
-    update_task_by_id
+    update_task_by_id,
+    search_tasks
 )
-from app.views.task import TaskCreate, TaskResponce
+from app.views.task import TaskCreate, TaskResponse
 from app.models.task import Task
 from app.models.member import Member
 
@@ -30,11 +35,15 @@ app.add_middleware(
 def home():
     return {"message": "Task Manager API is running"}
 
-@app.get("/tasks", response_model=list[TaskResponce])
-def read_tasks():
-    return get_tasks()
+@app.get("/tasks", response_model=list[TaskResponse])
+def read_tasks(
+    search: str | None = None, 
+    priority: str | None = None,
+    status: str | None = None
+    ):
+    return get_tasks(search=search, priority=priority, status=status)
 
-@app.get("/tasks/{task_id}", response_model=TaskResponce)
+@app.get("/tasks/{task_id}", response_model=TaskResponse)
 def read_task(task_id: int):
     try:
         return get_task_by_id(task_id)
@@ -44,11 +53,11 @@ def read_task(task_id: int):
             detail=str(error)
         )
 
-@app.post("/tasks", response_model=TaskResponce)
+@app.post("/tasks", response_model=TaskResponse)
 def create_new_task(task: TaskCreate):
     return add_task(task.title, task.priority)
 
-@app.put("/tasks/{task_id}", response_model=TaskResponce)
+@app.put("/tasks/{task_id}", response_model=TaskResponse)
 def update_existing_task(task_id: int, task: TaskCreate):
     try:
         return update_task_by_id(
@@ -62,7 +71,7 @@ def update_existing_task(task_id: int, task: TaskCreate):
             detail=str(error)
         )
 
-@app.delete("/tasks/{task_id}", response_model=TaskResponce)
+@app.delete("/tasks/{task_id}", response_model=TaskResponse)
 def delete_existing_task(task_id: int):
     try:
         return delete_task_by_id(task_id)
