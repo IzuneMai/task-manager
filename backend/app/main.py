@@ -39,9 +39,15 @@ def home():
 def read_tasks(
     search: str | None = None, 
     priority: str | None = None,
-    status: str | None = None
+    status: str | None = None,
+    sort_order: str = "asc"
     ):
-    return get_tasks(search=search, priority=priority, status=status)
+    return get_tasks(
+        search=search, 
+        priority=priority, 
+        status=status, 
+        sort_order=sort_order
+        )
 
 @app.get("/tasks/{task_id}", response_model=TaskResponse)
 def read_task(task_id: int):

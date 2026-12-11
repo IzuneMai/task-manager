@@ -33,7 +33,8 @@ def add_task(title, priority):
 def get_tasks(
         search:str | None = None, 
         priority: str | None = None,
-        status: str | None = None
+        status: str | None = None,
+        sort_order: str = "asc"
         ):
     db = SessionLocal()
     query = select(Task)
@@ -44,6 +45,10 @@ def get_tasks(
     if status:
         query = query.where(Task.status == status)
 
+    if sort_order == "asc":
+        query = query.order_by(Task.title)
+    else:
+        query = query.order_by(Task.title.desc())
     result = db.scalars(query).all()
 
     db.close()
