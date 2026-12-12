@@ -1,16 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { createTask, deleteTask, getTasks, updateTask, updateTaskStatus } from './services/tasks'
 import type { Task } from './types/task'
+import MembersPage from './MembersPage'
 
 const Icon = ({ name }: { name: string }) => {
   const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
-  if (name === 'home') return <svg {...common}><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>
   if (name === 'tasks') return <svg {...common}><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 2.5 2.5L16 9"/></svg>
   if (name === 'members') return <svg {...common}><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.2a3 3 0 0 1 0 5.6M18 14a5 5 0 0 1 3 5v1"/></svg>
   return <svg {...common}><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
 }
 
 function App() {
+  const [activePage, setActivePage] = useState<'tasks' | 'members'>(() => window.location.hash === '#members' ? 'members' : 'tasks')
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -34,6 +35,12 @@ function App() {
   const [updatingStatusTaskId, setUpdatingStatusTaskId] = useState<number | null>(null)
   const [statusUpdateError, setStatusUpdateError] = useState('')
   const pageSize = 8
+
+  useEffect(() => {
+    const syncPage = () => setActivePage(window.location.hash === '#members' ? 'members' : 'tasks')
+    window.addEventListener('hashchange', syncPage)
+    return () => window.removeEventListener('hashchange', syncPage)
+  }, [])
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => setDebouncedSearch(searchValue), 300)
@@ -132,18 +139,17 @@ function App() {
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <a className="brand" href="#home" aria-label="Pebble home"><span className="brand-mark">p</span><span>Pebble</span></a>
+      <a className="brand" href="#tasks" aria-label="Pebble tasks"><span className="brand-mark">p</span><span>Pebble</span></a>
       <div className="nav-label">WORKSPACE</div>
       <nav className="nav-list" aria-label="Main navigation">
-        <a href="#home" className="nav-item"><Icon name="home"/>Home</a>
-        <a href="#tasks" className="nav-item active"><Icon name="tasks"/>Tasks<span className="nav-count">{tasks.length}</span></a>
-        <a href="#members" className="nav-item"><Icon name="members"/>Members</a>
+        <a href="#tasks" className={`nav-item${activePage === 'tasks' ? ' active' : ''}`}><Icon name="tasks"/>Tasks<span className="nav-count">{tasks.length}</span></a>
+        <a href="#members" className={`nav-item${activePage === 'members' ? ' active' : ''}`}><Icon name="members"/>Members</a>
       </nav>
       <div className="sidebar-bottom"><div className="avatar">JD</div><div className="profile"><strong>Jamie Davis</strong><span>Workspace admin</span></div><button className="more" aria-label="Account options">···</button></div>
     </aside>
     <main className="main-content">
-      <header className="topbar"><div className="breadcrumbs">Workspace <span>/</span> <b>Tasks</b></div><div className="top-actions"><button className="theme-toggle" type="button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾' : '☀'}</button><button className="icon-button" aria-label="Notifications"><svg className="bell" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><i/></button><div className="top-avatar">JD</div></div></header>
-      <section className="page-content">
+      <header className="topbar"><div className="breadcrumbs">Workspace <span>/</span> <b>{activePage === 'tasks' ? 'Tasks' : 'Members'}</b></div><div className="top-actions"><button className="theme-toggle" type="button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾' : '☀'}</button><button className="icon-button" aria-label="Notifications"><svg className="bell" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><i/></button><div className="top-avatar">JD</div></div></header>
+      {activePage === 'tasks' ? <section className="page-content">
         <div className="heading-row"><div><div className="eyebrow">YOUR WORKSPACE</div><h1>Tasks <span className="title-count">{tasks.length}</span></h1><p className="subtitle">Manage and track your team's work in one place.</p></div><button className="create-button" onClick={() => { setEditingTask(null); setTaskTitle(''); setPriority('Medium'); setCreateError(''); setIsCreateOpen(true) }}><span>＋</span> Create task</button></div>
         <div className="toolbar"><div className="search-box"><Icon name="search"/><input aria-label="Search tasks by title" placeholder="Search tasks" value={searchValue} onChange={(event) => setSearchValue(event.target.value)}/><kbd>⌘ K</kbd></div><div className="toolbar-right"><span className="updated"><span className="live-dot"/> {loading ? 'Updating…' : `${tasks.length} results`}</span><label className="filter-control"><span>Priority</span><select aria-label="Filter by priority" value={selectedPriority} onChange={(event) => setSelectedPriority(event.target.value)}><option>All</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></label><label className="filter-control"><span>Status</span><select aria-label="Filter by status" value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value)}><option>All</option><option>To Do</option><option>In Progress</option><option>Completed</option></select></label><button className="view-button" aria-label="List view">☰</button></div></div>
         {statusUpdateError && <div className="status-update-error" role="alert">{statusUpdateError}</div>}
@@ -155,7 +161,7 @@ function App() {
         </tbody></table></div>
         <footer className="table-footer"><span>Showing <strong>{tasks.length ? (page - 1) * pageSize + 1 : 0}–{Math.min(page * pageSize, tasks.length)}</strong> of <strong>{tasks.length}</strong> tasks</span><div className="pagination"><button disabled={page <= 1} onClick={() => setPage(page - 1)}>← <span>Previous</span></button><span className="page-number">{page}</span><span className="page-of">of {totalPages}</span><button disabled={page >= totalPages} onClick={() => setPage(page + 1)}><span>Next</span> →</button></div></footer>
         <div className="mobile-cards">{visible.map(task => <article className="mobile-card" key={task.id}><div className="mobile-card-top"><strong>{task.title}</strong><button className="mobile-edit" onClick={() => { setEditingTask(task); setTaskTitle(task.title); setPriority(task.priority); setCreateError(''); setIsCreateOpen(true) }}>Edit</button><button className="mobile-delete" onClick={() => { setDeletingTask(task); setDeleteError('') }}>Delete</button><span className={`status status-${task.status.toLowerCase().replace(/\s+/g,'-')}`}><i/>{task.status}</span></div><div className="mobile-card-meta"><span className={`priority priority-${task.priority.toLowerCase()}`}><i/>{task.priority}</span><span>{task.assigned_member_id ? `Member ${task.assigned_member_id}` : 'Unassigned'}</span><span>—</span></div></article>)}</div>
-      </section>
+      </section> : <MembersPage />}
     </main>
     {isCreateOpen && <div className="modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !isCreating) setIsCreateOpen(false) }}>
       <section className="task-modal" role="dialog" aria-modal="true" aria-labelledby="create-task-title">

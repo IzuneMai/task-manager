@@ -21,3 +21,5 @@ TestSessionLocal = sessionmaker(
 )
 
 Base = declarative_base()
+
+from app.models.user import User
