@@ -1,4 +1,5 @@
 import pytest
+
 from app.services.task_service import (
     create_task,
     add_task,
@@ -8,29 +9,9 @@ from app.services.task_service import (
     get_tasks,
     get_task_by_id
 )
-from app.database.connection import Base, test_engine
-from app.models.task import Task
-from app.models.member import Member
-import app.services.task_service as task_service
-from app.database.connection import TestSessionLocal
+
 from app.views.task import TaskCreate
 
-
-@pytest.fixture(autouse=True)
-def use_test_database(monkeypatch):
-    monkeypatch.setattr(
-        task_service,
-        "SessionLocal",
-        TestSessionLocal
-    )
-
-    Base.metadata.drop_all(bind=test_engine)
-    Base.metadata.create_all(bind=test_engine)
-
-    yield
-
-    Base.metadata.drop_all(bind=test_engine)
-    
 @pytest.fixture
 def sample_tasks():
     return [
@@ -130,5 +111,3 @@ def test_add_task():
     assert task.id is not None
     assert task.title == "Learn SQLAlchemy"
     assert task.priority == "High"
-
-    
