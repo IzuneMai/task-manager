@@ -1,15 +1,14 @@
 import type { Member } from '../types/member'
-
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
+import { apiFetch } from './api'
 
 export async function getMembers(signal?: AbortSignal): Promise<Member[]> {
-  const response = await fetch(`${API_URL}/members`, { signal })
+  const response = await apiFetch('/members', { signal })
   if (!response.ok) throw await getErrorMessage(response, 'Could not load members')
   return response.json() as Promise<Member[]>
 }
 
 export async function createMember(name: string): Promise<Member> {
-  const response = await fetch(`${API_URL}/members`, {
+  const response = await apiFetch('/members', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
@@ -19,7 +18,7 @@ export async function createMember(name: string): Promise<Member> {
 }
 
 export async function updateMember(memberId: number, name: string): Promise<Member> {
-  const response = await fetch(`${API_URL}/members/${memberId}`, {
+  const response = await apiFetch(`/members/${memberId}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name }),
@@ -29,7 +28,7 @@ export async function updateMember(memberId: number, name: string): Promise<Memb
 }
 
 export async function deleteMember(memberId: number): Promise<void> {
-  const response = await fetch(`${API_URL}/members/${memberId}`, { method: 'DELETE' })
+  const response = await apiFetch(`/members/${memberId}`, { method: 'DELETE' })
   if (!response.ok) throw await getErrorMessage(response, 'Could not delete member')
 }
 

@@ -1,6 +1,5 @@
 import type { Task } from '../types/task'
-
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
+import { apiFetch } from './api'
 
 export interface TaskFilters {
   search?: string
@@ -16,13 +15,13 @@ export async function getTasks(filters: TaskFilters = {}, signal?: AbortSignal):
   if (filters.status && filters.status !== 'All') query.set('status', filters.status)
   if (filters.sort_order) query.set('sort_order', filters.sort_order)
   const queryString = query.toString()
-  const response = await fetch(`${API_URL}/tasks${queryString ? `?${queryString}` : ''}`, { signal })
+  const response = await apiFetch(`/tasks${queryString ? `?${queryString}` : ''}`, { signal })
   if (!response.ok) throw await getErrorMessage(response, 'Could not load tasks')
   return response.json() as Promise<Task[]>
 }
 
 export async function createTask(title: string, priority: Task['priority']): Promise<Task> {
-  const response = await fetch(`${API_URL}/tasks`, {
+  const response = await apiFetch('/tasks', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title, priority }),
@@ -33,7 +32,7 @@ export async function createTask(title: string, priority: Task['priority']): Pro
 }
 
 export async function updateTask(taskId: number, title: string, priority: Task['priority']): Promise<Task> {
-  const response = await fetch(`${API_URL}/tasks/${taskId}`, {
+  const response = await apiFetch(`/tasks/${taskId}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ title, priority }),
@@ -44,7 +43,7 @@ export async function updateTask(taskId: number, title: string, priority: Task['
 }
 
 export async function updateTaskStatus(taskId: number, status: 'To Do' | 'In Progress' | 'Completed'): Promise<void> {
-  const response = await fetch(`${API_URL}/tasks/${taskId}`, {
+  const response = await apiFetch(`/tasks/${taskId}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ status }),
@@ -54,7 +53,7 @@ export async function updateTaskStatus(taskId: number, status: 'To Do' | 'In Pro
 }
 
 export async function deleteTask(taskId: number): Promise<void> {
-  const response = await fetch(`${API_URL}/tasks/${taskId}`, { method: 'DELETE' })
+  const response = await apiFetch(`/tasks/${taskId}`, { method: 'DELETE' })
   if (!response.ok) throw await getErrorMessage(response, 'Could not delete task')
 }
 

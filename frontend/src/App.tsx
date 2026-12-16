@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { createTask, deleteTask, getTasks, updateTask, updateTaskStatus } from './services/tasks'
 import type { Task } from './types/task'
 import MembersPage from './MembersPage'
+import AuthPage from './AuthPage'
 
 const Icon = ({ name }: { name: string }) => {
   const common = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const }
@@ -10,7 +11,9 @@ const Icon = ({ name }: { name: string }) => {
   return <svg {...common}><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
 }
 
-function App() {
+function TaskManagerApp({ onLogout, email }: { onLogout: () => void; email: string }) {
+  const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false)
+  const accountMenuRef = useRef<HTMLDivElement>(null)
   const [activePage, setActivePage] = useState<'tasks' | 'members'>(() => window.location.hash === '#members' ? 'members' : 'tasks')
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
@@ -43,6 +46,14 @@ function App() {
   }, [])
 
   useEffect(() => {
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(event.target as Node)) setIsAccountMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick)
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick)
+  }, [])
+
+  useEffect(() => {
     const timeoutId = window.setTimeout(() => setDebouncedSearch(searchValue), 300)
     return () => window.clearTimeout(timeoutId)
   }, [searchValue])
@@ -64,9 +75,12 @@ function App() {
     return () => controller.abort()
   }, [debouncedSearch, selectedPriority, selectedStatus, sortOrder])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
     localStorage.setItem('pebble-theme', theme)
+    return () => {
+      delete document.documentElement.dataset.theme
+    }
   }, [theme])
 
   async function reloadTasks() {
@@ -145,10 +159,10 @@ function App() {
         <a href="#tasks" className={`nav-item${activePage === 'tasks' ? ' active' : ''}`}><Icon name="tasks"/>Tasks<span className="nav-count">{tasks.length}</span></a>
         <a href="#members" className={`nav-item${activePage === 'members' ? ' active' : ''}`}><Icon name="members"/>Members</a>
       </nav>
-      <div className="sidebar-bottom"><div className="avatar">JD</div><div className="profile"><strong>Jamie Davis</strong><span>Workspace admin</span></div><button className="more" aria-label="Account options">···</button></div>
+      <div className="sidebar-bottom" ref={accountMenuRef}><div className="avatar" title={email || 'Account'}>{email ? email.slice(0, 1).toUpperCase() : 'A'}</div><div className="profile"><strong title={email || 'Account'}>{email || 'Account'}</strong></div><button className="more" type="button" aria-label="Account options" aria-haspopup="menu" aria-expanded={isAccountMenuOpen} onClick={() => setIsAccountMenuOpen(open => !open)}>···</button>{isAccountMenuOpen && <div className="account-menu" role="menu"><button type="button" role="menuitem" onClick={() => { setIsAccountMenuOpen(false); onLogout() }}>Log out</button></div>}</div>
     </aside>
     <main className="main-content">
-      <header className="topbar"><div className="breadcrumbs">Workspace <span>/</span> <b>{activePage === 'tasks' ? 'Tasks' : 'Members'}</b></div><div className="top-actions"><button className="theme-toggle" type="button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾' : '☀'}</button><button className="icon-button" aria-label="Notifications"><svg className="bell" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><i/></button><div className="top-avatar">JD</div></div></header>
+      <header className="topbar"><div className="breadcrumbs">Workspace <span>/</span> <b>{activePage === 'tasks' ? 'Tasks' : 'Members'}</b></div><div className="top-actions"><button className="theme-toggle" type="button" aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? '☾' : '☀'}</button><button className="icon-button" aria-label="Notifications"><svg className="bell" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><i/></button></div></header>
       {activePage === 'tasks' ? <section className="page-content">
         <div className="heading-row"><div><div className="eyebrow">YOUR WORKSPACE</div><h1>Tasks <span className="title-count">{tasks.length}</span></h1><p className="subtitle">Manage and track your team's work in one place.</p></div><button className="create-button" onClick={() => { setEditingTask(null); setTaskTitle(''); setPriority('Medium'); setCreateError(''); setIsCreateOpen(true) }}><span>＋</span> Create task</button></div>
         <div className="toolbar"><div className="search-box"><Icon name="search"/><input aria-label="Search tasks by title" placeholder="Search tasks" value={searchValue} onChange={(event) => setSearchValue(event.target.value)}/><kbd>⌘ K</kbd></div><div className="toolbar-right"><span className="updated"><span className="live-dot"/> {loading ? 'Updating…' : `${tasks.length} results`}</span><label className="filter-control"><span>Priority</span><select aria-label="Filter by priority" value={selectedPriority} onChange={(event) => setSelectedPriority(event.target.value)}><option>All</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option></select></label><label className="filter-control"><span>Status</span><select aria-label="Filter by status" value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value)}><option>All</option><option>To Do</option><option>In Progress</option><option>Completed</option></select></label><button className="view-button" aria-label="List view">☰</button></div></div>
@@ -183,5 +197,28 @@ function App() {
       </section>
     </div>}
   </div>
+}
+
+function App() {
+  const [token, setToken] = useState(() => sessionStorage.getItem('access_token'))
+  const [email, setEmail] = useState(() => sessionStorage.getItem('account_email') ?? '')
+  useLayoutEffect(() => {
+    const handleLogout = () => { sessionStorage.removeItem('account_email'); setToken(null); setEmail('') }
+    window.addEventListener('auth:logout', handleLogout)
+    return () => window.removeEventListener('auth:logout', handleLogout)
+  }, [])
+  function signOut() {
+    sessionStorage.removeItem('access_token')
+    sessionStorage.removeItem('account_email')
+    setToken(null)
+    setEmail('')
+  }
+  function signIn(accessToken: string, accountEmail: string) {
+    sessionStorage.setItem('access_token', accessToken)
+    sessionStorage.setItem('account_email', accountEmail)
+    setToken(accessToken)
+    setEmail(accountEmail)
+  }
+  return token ? <TaskManagerApp email={email} onLogout={signOut} /> : <AuthPage onLogin={signIn} />
 }
 export default App
