@@ -10,7 +10,6 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from app.services.task_service import (
-    create_task,
     add_task,
     get_tasks, 
     get_task_by_id, 
@@ -30,8 +29,10 @@ from app.services.member_service import (
 )
 
 from app.views.member import MemberCreate, MemberResponse
+from app.controllers.auth_controller import router as auth_router
 
 app = FastAPI()
+app.include_router(auth_router, prefix="/auth")
 
 app.add_middleware(
     CORSMiddleware,
