@@ -7,7 +7,7 @@
 # http://localhost:5173/ - front
 # http://127.0.0.1:8000 - back
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from app.services.task_service import (
     add_task,
@@ -20,6 +20,7 @@ from app.services.task_service import (
 from app.views.task import TaskCreate, TaskResponse, TaskStatusUpdate
 from app.models.task import Task
 from app.models.member import Member
+from app.views.member import MemberCreate, MemberResponse
 from app.services.member_service import (
     create_member,
     get_members,
@@ -27,9 +28,8 @@ from app.services.member_service import (
     update_member_by_id,
     delete_member_by_id
 )
-
-from app.views.member import MemberCreate, MemberResponse
 from app.controllers.auth_controller import router as auth_router
+from app.core.auth import get_current_user
 
 app = FastAPI()
 app.include_router(auth_router, prefix="/auth")
@@ -43,7 +43,6 @@ app.add_middleware(
 )
 
 #Tasks
-
 @app.get("/")
 def home():
     return {"message": "Task Manager API is running"}
@@ -53,7 +52,8 @@ def read_tasks(
     search: str | None = None, 
     priority: str | None = None,
     status: str | None = None,
-    sort_order: str = "asc"
+    sort_order: str = "asc",
+    current_user = Depends(get_current_user)
     ):
     return get_tasks(
         search=search, 
@@ -63,7 +63,7 @@ def read_tasks(
         )
 
 @app.get("/tasks/{task_id}", response_model=TaskResponse)
-def read_task(task_id: int):
+def read_task(task_id: int, current_user = Depends(get_current_user)):
     try:
         return get_task_by_id(task_id)
     except IndexError as error:
@@ -73,11 +73,14 @@ def read_task(task_id: int):
         )
 
 @app.post("/tasks", response_model=TaskResponse)
-def create_new_task(task: TaskCreate):
+def create_new_task(task: TaskCreate, current_user = Depends(get_current_user)):
     return add_task(task.title, task.priority)
 
 @app.put("/tasks/{task_id}", response_model=TaskResponse)
-def update_existing_task(task_id: int, task: TaskCreate):
+def update_existing_task(task_id: int, 
+    task: TaskCreate, 
+    current_user = Depends(get_current_user)
+):
     try:
         return update_task_by_id(
             task_id,
@@ -93,7 +96,8 @@ def update_existing_task(task_id: int, task: TaskCreate):
 @app.patch("/tasks/{task_id}", response_model=TaskResponse)
 def update_task_status_route(
     task_id: int,
-    task: TaskStatusUpdate
+    task: TaskStatusUpdate,
+    current_user = Depends(get_current_user)
 ):
     try:
         return update_task_status(task_id, task.status)
@@ -104,7 +108,7 @@ def update_task_status_route(
         )
     
 @app.delete("/tasks/{task_id}", response_model=TaskResponse)
-def delete_existing_task(task_id: int):
+def delete_existing_task(task_id: int, current_user = Depends(get_current_user)):
     try:
         return delete_task_by_id(task_id)
     except IndexError as error:
@@ -114,17 +118,16 @@ def delete_existing_task(task_id: int):
         )
 
 #Members
-
 @app.get("/members", response_model=list[MemberResponse])
-def read_members():
+def read_members(current_user = Depends(get_current_user)):
     return get_members()
 
 @app.post("/members", response_model=MemberResponse)
-def create_new_member(member: MemberCreate):
+def create_new_member(member: MemberCreate, current_user = Depends(get_current_user)):
     return create_member(member.name)
 
 @app.delete("/members/{member_id}", response_model=MemberResponse)
-def delete_member(member_id: int):
+def delete_member(member_id: int, current_user = Depends(get_current_user)):
     try:
         return delete_member_by_id(member_id)
     except IndexError as error:
@@ -134,7 +137,7 @@ def delete_member(member_id: int):
         )
 
 @app.get("/members/{member_id}", response_model=MemberResponse)
-def read_member(member_id: int):
+def read_member(member_id: int, current_user = Depends(get_current_user)):
     try:
         return get_member_by_id(member_id)
     except IndexError as error:
@@ -144,7 +147,11 @@ def read_member(member_id: int):
         )
 
 @app.put("/members/{member_id}", response_model=MemberResponse)
-def update_member(member_id: int, member: MemberCreate):
+def update_member(
+    member_id: int, 
+    member: MemberCreate, 
+    current_user = Depends(get_current_user)
+):
     try:
         return update_member_by_id(member_id, member.name)
     except IndexError as error:
