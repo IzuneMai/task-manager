@@ -7,7 +7,7 @@ from app.core.config import (
     ACCESS_TOKEN_EXPIRE_MINUTES
 )
 
-def create_accses_token(data: dict):
+def create_access_token(data: dict):
     to_encode = data.copy()
 
     expire = datetime.now(timezone.utc) + timedelta(
