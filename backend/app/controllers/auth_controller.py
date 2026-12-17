@@ -4,7 +4,7 @@ from app.views.user import UserCreate, UserResponse, TokenResponse
 from app.services.user_service import authenticate_user
 from app.services.token_service import create_access_token
 
-router = APIRouter()
+router = APIRouter(tags=["Authenticate"])
 
 @router.post("/register", response_model=UserResponse)
 def register(user: UserCreate):

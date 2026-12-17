@@ -30,9 +30,12 @@ from app.services.member_service import (
 )
 from app.controllers.auth_controller import router as auth_router
 from app.core.auth import get_current_user
+from app.controllers.workspace_controller import router as workspace_router
 
 app = FastAPI()
+
 app.include_router(auth_router, prefix="/auth")
+app.include_router(workspace_router)
 
 app.add_middleware(
     CORSMiddleware,

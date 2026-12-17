@@ -6,7 +6,7 @@ from sqlalchemy import pool
 from alembic import context
 
 from app.database.connection import Base, DATABASE_URL
-from app.models import task, member, user
+from app.models import task, member, user, workspace, workspace_member
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
